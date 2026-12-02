@@ -28,6 +28,9 @@ button{border:0;border-radius:10px;padding:11px 16px;cursor:pointer;font-weight:
 input,select,textarea{width:100%;padding:11px;background:#170e23;color:white;border:1px solid var(--border);border-radius:9px;font-family:inherit;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--gold)}
 input[type="date"]{direction:ltr;text-align:left;}
+.date-time{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+.date-time-clock{font-size:14px;line-height:1.35}
+.date-time-date{font-size:13px;line-height:1.35;letter-spacing:.2px}
 
 .login-box input{margin:9px 0}.login-box h2{color:var(--gold)}#loginMessage{color:#ffb5b5;font-size:13px}
 #dashboard{display:none}
@@ -48,12 +51,24 @@ td input,td select{min-width:120px;font-size:12px}.reason-input{min-width:200px}
 .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;gap:10px;flex-wrap:wrap}
 .toolbar h2{margin:0}
 .report-panel{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:18px;margin:0 0 20px}
-.report-controls{display:grid;grid-template-columns:1fr 1fr auto auto;gap:10px;align-items:end}
-.report-summary{display:flex;gap:12px;flex-wrap:wrap;margin-top:15px}
-.report-chip{background:#2a193e;border:1px solid var(--border);padding:12px 16px;border-radius:12px}
-.report-chip strong{color:var(--gold);font-size:20px;display:block;margin-top:6px}
-.report-panel h2{color:var(--gold);margin:0 0 14px}
-.report-result{margin-top:15px}
+.report-controls{display:flex;flex-direction:column;gap:14px}
+.report-date-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.report-date-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.report-date-field label{font-weight:bold;color:#ead8b0;font-size:14px}
+.report-date-field input{height:52px;background:#170e23;border:1px solid var(--border);direction:ltr;text-align:left;padding:0 14px}
+.report-actions{display:flex;justify-content:flex-start;gap:10px;flex-wrap:wrap}
+.report-actions button{min-width:145px;min-height:46px}
+.report-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:16px}
+.report-chip{background:linear-gradient(145deg,#302044,#241532);border:1px solid var(--border);padding:15px 17px;border-radius:13px;min-width:0}
+.report-chip strong{color:var(--gold);font-size:23px;display:block;margin-top:8px}
+.report-panel h2{color:var(--gold);margin:0 0 18px}
+.report-panel h3{color:#ead8b0;margin:22px 0 10px}
+.report-result{margin-top:18px}
+.report-result .table-wrap{margin-top:10px}
+.report-result table{min-width:950px}
+.report-result th{white-space:nowrap}
+@media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.report-date-fields{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){header{padding:18px}.container{padding:14px}.stats{gap:8px}.stat{padding:14px}.stat strong{font-size:24px}.filters{grid-template-columns:1fr}.report-date-fields{grid-template-columns:1fr}.report-actions{display:grid;grid-template-columns:1fr 1fr}.report-actions button{min-width:0;width:100%}}
 @media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.report-controls{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){header{padding:18px}.container{padding:14px}.stats{gap:8px}.stat{padding:14px}.stat strong{font-size:24px}.filters,.report-controls{grid-template-columns:1fr}}
 </style>
@@ -85,10 +100,20 @@ td input,td select{min-width:120px;font-size:12px}.reason-input{min-width:200px}
     <section class="report-panel">
       <h2>تقرير العمليات خلال فترة محددة</h2>
       <div class="report-controls">
-        <div><label for="reportFrom">من تاريخ</label><input id="reportFrom" type="date" lang="en-US"></div>
-        <div><label for="reportTo">إلى تاريخ</label><input id="reportTo" type="date" lang="en-US"></div>
-        <button class="gold-btn" id="generateReportBtn">عرض التقرير</button>
-        <button class="dark-btn" id="exportReportBtn" disabled>تصدير CSV</button>
+        <div class="report-date-fields">
+          <div class="report-date-field">
+            <label for="reportFrom">من تاريخ</label>
+            <input id="reportFrom" type="date" lang="en-CA">
+          </div>
+          <div class="report-date-field">
+            <label for="reportTo">إلى تاريخ</label>
+            <input id="reportTo" type="date" lang="en-CA">
+          </div>
+        </div>
+        <div class="report-actions">
+          <button class="gold-btn" id="generateReportBtn">عرض التقرير</button>
+          <button class="dark-btn" id="exportReportBtn" disabled>تصدير CSV</button>
+        </div>
       </div>
       <div class="report-result" id="reportResult"></div>
     </section>
@@ -177,7 +202,17 @@ const branchLabel = id => {
  if (!id) return "غير محدد";
  return branchNames[code] ? `${code} - ${branchNames[code]}` : `${code} - اسم غير مسجل`;
 };
-const fmtDate=d=>d?new Date(d).toLocaleString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}):"-";
+const fmtDate=d=>{
+ if(!d)return "-";
+ const date=new Date(d);
+ const timeParts=new Intl.DateTimeFormat("en-US",{hour:"2-digit",minute:"2-digit",hour12:true}).formatToParts(date);
+ const hour=timeParts.find(p=>p.type==="hour")?.value||"";
+ const minute=timeParts.find(p=>p.type==="minute")?.value||"";
+ const period=timeParts.find(p=>p.type==="dayPeriod")?.value||"";
+ const timeText=`${period} ${hour}:${minute}`;
+ const dateText=[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+ return `<span class="date-time"><span class="date-time-clock">${timeText}</span><span class="date-time-date">${dateText}</span></span>`;
+};
 
 document.getElementById("loginBtn").addEventListener("click",login);
 document.getElementById("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
