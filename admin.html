@@ -27,6 +27,8 @@ button{border:0;border-radius:10px;padding:11px 16px;cursor:pointer;font-weight:
 .login-box{max-width:420px;margin:70px auto;background:var(--panel);padding:28px;border:1px solid var(--border);border-radius:18px}
 input,select,textarea{width:100%;padding:11px;background:#170e23;color:white;border:1px solid var(--border);border-radius:9px;font-family:inherit;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+input[type="date"]{direction:ltr;text-align:left;}
+
 .login-box input{margin:9px 0}.login-box h2{color:var(--gold)}#loginMessage{color:#ffb5b5;font-size:13px}
 #dashboard{display:none}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px;margin-bottom:22px}
@@ -83,8 +85,8 @@ td input,td select{min-width:120px;font-size:12px}.reason-input{min-width:200px}
     <section class="report-panel">
       <h2>تقرير العمليات خلال فترة محددة</h2>
       <div class="report-controls">
-        <div><label for="reportFrom">من تاريخ</label><input id="reportFrom" type="date"></div>
-        <div><label for="reportTo">إلى تاريخ</label><input id="reportTo" type="date"></div>
+        <div><label for="reportFrom">من تاريخ</label><input id="reportFrom" type="date" lang="en-US"></div>
+        <div><label for="reportTo">إلى تاريخ</label><input id="reportTo" type="date" lang="en-US"></div>
         <button class="gold-btn" id="generateReportBtn">عرض التقرير</button>
         <button class="dark-btn" id="exportReportBtn" disabled>تصدير CSV</button>
       </div>
@@ -175,7 +177,7 @@ const branchLabel = id => {
  if (!id) return "غير محدد";
  return branchNames[code] ? `${code} - ${branchNames[code]}` : `${code} - اسم غير مسجل`;
 };
-const fmtDate=d=>d?new Date(d).toLocaleString("ar-SA"):"-";
+const fmtDate=d=>d?new Date(d).toLocaleString("en-US",{month:"2-digit",day:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true}):"-";
 
 document.getElementById("loginBtn").addEventListener("click",login);
 document.getElementById("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
