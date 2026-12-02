@@ -121,6 +121,60 @@ const recordsBody=document.getElementById("recordsBody");
 const messageBox=document.getElementById("message");
 const statusOptions=["جديد","تم التواصل","جاري الحل","تم الحل"];
 const contactLabel=t=>t==="call"?"اتصال":"واتساب";
+
+// دليل الفروع: الرقم محفوظ في قاعدة البيانات، والاسم للعرض فقط
+const branchNames = {
+ "01":"الإدارة",
+ "02":"الريان",
+ "03":"الدراجة",
+ "04":"غرناطه",
+ "05":"الهجرتين",
+ "06":"الجزيرة",
+ "07":"الشلال",
+ "08":"السامر",
+ "09":"الصفا1",
+ "10":"الحمدانية",
+ "11":"الصفا 2",
+ "12":"طيبة",
+ "13":"البترجي",
+ "14":"الشرائع",
+ "15":"المرجان",
+ "17":"أبحر متاجر عربيه",
+ "18":"الورود",
+ "19":"التيسير",
+ "20":"الجوهرة",
+ "22":"بصمه1",
+ "23":"ينبع",
+ "27":"الهجرتين الياقوت",
+ "29":"أسواق الحربي",
+ "31":"قويزة",
+ "32":"جوي أبحر",
+ "34":"روز السامر",
+ "35":"المحمديه",
+ "36":"طريق الملك",
+ "37":"الخالدية",
+ "38":"سراء جدة",
+ "39":"سراء جدة السلامة",
+ "40":"الوفره",
+ "41":"البيشيه",
+ "42":"السبعين",
+ "43":"مخطط الرياض",
+ "44":"ميرا",
+ "45":"المروة1",
+ "46":"عسفان",
+ "47":"الربوة",
+ "48":"الجموم",
+ "49":"بصمه2",
+ "50":"درب مكة",
+ "51":"النعيم",
+ "52":"الريان2",
+ "53":"المروه2"
+};
+const branchLabel = id => {
+ const code = String(id ?? "").trim().padStart(2,"0");
+ if (!id) return "غير محدد";
+ return branchNames[code] ? `${code} - ${branchNames[code]}` : `${code} - اسم غير مسجل`;
+};
 const fmtDate=d=>d?new Date(d).toLocaleString("ar-SA"):"-";
 
 document.getElementById("loginBtn").addEventListener("click",login);
@@ -158,7 +212,8 @@ function populateBranches(){
  const sel=document.getElementById("branchFilter"),old=sel.value;
  const branches=[...new Set(allRecords.map(r=>r.branch_id).filter(Boolean))];
  sel.innerHTML='<option value="">جميع الفروع</option>';
- branches.forEach(b=>{const o=document.createElement("option");o.value=b;o.textContent="فرع "+b;sel.appendChild(o)});
+ branches.sort((a,b)=>String(a).localeCompare(String(b),"ar",{numeric:true}));
+  branches.forEach(b=>{const o=document.createElement("option");o.value=b;o.textContent=branchLabel(b);sel.appendChild(o)});
  sel.value=old;
 }
 function renderRecords(){
@@ -166,14 +221,14 @@ function renderRecords(){
  const search=document.getElementById("searchInput").value.trim().toLowerCase();
  const branch=document.getElementById("branchFilter").value,type=document.getElementById("typeFilter").value,status=document.getElementById("statusFilter").value;
  const filtered=allRecords.filter(r=>{
-  const txt=[r.customer_phone||"",r.call_reason||"",r.employee_name||"",r.branch_id||""].join(" ").toLowerCase();
+  const txt=[r.customer_phone||"",r.call_reason||"",r.employee_name||"",r.branch_id||"",branchLabel(r.branch_id)].join(" ").toLowerCase();
   return (!search||txt.includes(search))&&(!branch||r.branch_id===branch)&&(!type||r.contact_type===type)&&(!status||r.status===status);
  });
  document.getElementById("emptyMessage").style.display=filtered.length?"none":"block";
  filtered.forEach((r,i)=>{
   const tr=document.createElement("tr");
   const contactClass=r.contact_type==="call"?"call-badge":"wa-badge";
-  tr.innerHTML=`<td>${i+1}</td><td>${fmtDate(r.created_at)}</td><td>${escapeHtml(r.branch_id||"غير محدد")}</td><td><span class="contact-badge ${contactClass}">${contactLabel(r.contact_type)}</span></td><td><input class="phone-input" value="${escapeHtml(r.customer_phone||"")}" placeholder="رقم العميل"></td><td><input class="reason-input" value="${escapeHtml(r.call_reason||"")}" placeholder="سبب التواصل"></td><td><input class="employee-input" value="${escapeHtml(r.employee_name||"")}" placeholder="اسم الموظف"></td><td><select class="status-select">${statusOptions.map(s=>`<option value="${s}" ${r.status===s?"selected":""}>${s}</option>`).join("")}</select></td><td><button class="save-btn">حفظ</button></td>`;
+  tr.innerHTML=`<td>${i+1}</td><td>${fmtDate(r.created_at)}</td><td>${escapeHtml(branchLabel(r.branch_id))}</td><td><span class="contact-badge ${contactClass}">${contactLabel(r.contact_type)}</span></td><td><input class="phone-input" value="${escapeHtml(r.customer_phone||"")}" placeholder="رقم العميل"></td><td><input class="reason-input" value="${escapeHtml(r.call_reason||"")}" placeholder="سبب التواصل"></td><td><input class="employee-input" value="${escapeHtml(r.employee_name||"")}" placeholder="اسم الموظف"></td><td><select class="status-select">${statusOptions.map(s=>`<option value="${s}" ${r.status===s?"selected":""}>${s}</option>`).join("")}</select></td><td><button class="save-btn">حفظ</button></td>`;
   tr.querySelector(".save-btn").addEventListener("click",()=>saveRecord(r.id,tr));
   recordsBody.appendChild(tr);
  });
